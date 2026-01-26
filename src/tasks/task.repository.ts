@@ -4,6 +4,7 @@ import { Injectable } from '@nestjs/common';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { TaskStatus } from './task-status.enum';
 import { GetTasksFilterDto } from './dto/get-tasks-filter.dto';
+import { User } from '../auth/user.entity';
 
 @Injectable()
 export class TaskRepository extends Repository<Task> {
@@ -11,9 +12,13 @@ export class TaskRepository extends Repository<Task> {
     super(Task, dataSource.createEntityManager());
   }
 
-  public async getTasks(filterDto: GetTasksFilterDto): Promise<Task[]> {
+  public async getTasks(
+    filterDto: GetTasksFilterDto,
+    user: User,
+  ): Promise<Task[]> {
     const { status, search } = filterDto;
     const queryBuilder = this.createQueryBuilder('task');
+    queryBuilder.where({ user });
 
     if (status) {
       queryBuilder.andWhere('task.status = :status', { status });
@@ -21,21 +26,23 @@ export class TaskRepository extends Repository<Task> {
 
     if (search) {
       queryBuilder.andWhere(
-        'task.title ILIKE :search OR task.description ILIKE :search',
+        '(task.title ILIKE :search OR task.description ILIKE :search)',
         { search: `%${search}%` },
       );
     }
 
-    const tasks = await queryBuilder.getMany();
-
-    return tasks;
+    return await queryBuilder.getMany();
   }
 
-  public async createTask(createTaskDto: CreateTaskDto): Promise<Task> {
+  public async createTask(
+    createTaskDto: CreateTaskDto,
+    user: User,
+  ): Promise<Task> {
     const task: Task = this.create({
       title: createTaskDto.title,
       description: createTaskDto.description,
       status: TaskStatus.OPEN,
+      user,
     });
 
     await this.save(task);

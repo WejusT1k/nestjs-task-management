@@ -8,6 +8,7 @@ import { Task } from './task.entity';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { TaskStatus } from './task-status.enum';
 import { GetTasksFilterDto } from './dto/get-tasks-filter.dto';
+import { User } from '../auth/user.entity';
 
 @Injectable()
 export class TasksService {
@@ -19,16 +20,16 @@ export class TasksService {
     );
   }
 
-  async getAllTasks(filterDTO: GetTasksFilterDto) {
-    return await this.taskRepository.getTasks(filterDTO);
+  async getAllTasks(filterDTO: GetTasksFilterDto, user: User) {
+    return await this.taskRepository.getTasks(filterDTO, user);
   }
 
-  async getTaskById(id: string): Promise<Task> {
+  async getTaskById(id: string, user?: User): Promise<Task> {
     if (!this.isUUID(id)) {
       throw new BadRequestException('Invalid id format');
     }
 
-    const task = await this.taskRepository.findOne({ where: { id: id } });
+    const task = await this.taskRepository.findOne({ where: { id: id, user } });
 
     if (!task) {
       throw new NotFoundException(`Task with id ${id} not found`);
@@ -36,23 +37,9 @@ export class TasksService {
     return task;
   }
 
-  // getTasksWithFilters(filterDto: GetTasksFilterDto) {
-  //   return this.tasks;
-  // }
-  //
-  createTask(createTaskDto: CreateTaskDto): Promise<Task> {
-    return this.taskRepository.createTask(createTaskDto);
+  createTask(createTaskDto: CreateTaskDto, user: User): Promise<Task> {
+    return this.taskRepository.createTask(createTaskDto, user);
   }
-
-  //
-  // getTaskById(id: string): Task {
-  //   const task = this.tasks.find((task) => task.id === id);
-  //
-  //   if (!task) {
-  //     throw new NotFoundException(`Task with id ${id} not found`);
-  //   }
-  //   return task;
-  // }
 
   async deleteById(id: string): Promise<string> {
     const task = await this.getTaskById(id);
